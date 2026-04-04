@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Builders Digest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Noto+Serif+SC:wght@400;700;900&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  :root {
+    --paper: #faf6f0;
+    --paper-dark: #f0ebe3;
+    --ink: #1a1814;
+    --ink-light: #4a4640;
+    --ink-muted: #8a8580;
+    --accent: #c4621a;
+    --accent-light: #e8a06a;
+    --accent-glow: rgba(196, 98, 26, 0.08);
+    --rule: #d4cec6;
+    --rule-dark: #b0a99f;
+    --shadow: rgba(26, 24, 20, 0.06);
+    --font-display: 'Playfair Display', 'Noto Serif SC', Georgia, serif;
+    --font-body: 'DM Sans', 'Noto Sans SC', -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --max-width: 820px;
+    --nav-width: 260px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    line-height: 1.7;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Subtle paper texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ========== MASTHEAD ========== */
+  .masthead {
+    text-align: center;
+    padding: 2.5rem 1.5rem 1.5rem;
+    border-bottom: 3px double var(--rule-dark);
+    position: relative;
+    background: linear-gradient(180deg, var(--paper) 0%, var(--paper-dark) 100%);
+  }
+
+  .masthead::before {
+    content: '';
+    display: block;
+    width: 60px;
+    height: 2px;
+    background: var(--accent);
+    margin: 0 auto 1.2rem;
+  }
+
+  .masthead h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+
+  .masthead h1 span {
+    color: var(--accent);
+  }
+
+  .masthead .subtitle {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.95rem;
+    color: var(--ink-muted);
+    margin-top: 0.5rem;
+    letter-spacing: 0.02em;
+  }
+
+  .masthead .edition-info {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    margin-top: 1rem;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+
+  /* ========== LAYOUT ========== */
+  .layout {
+    display: flex;
+    max-width: calc(var(--max-width) + var(--nav-width) + 3rem);
+    margin: 0 auto;
+    min-height: calc(100vh - 200px);
+  }
+
+  /* ========== DATE NAV ========== */
+  .date-nav {
+    width: var(--nav-width);
+    flex-shrink: 0;
+    padding: 2rem 1.5rem 2rem 1rem;
+    border-right: 1px solid var(--rule);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .date-nav h2 {
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--ink-muted);
+    margin-bottom: 1.2rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .date-group {
+    margin-bottom: 1.5rem;
+  }
+
+  .date-group-label {
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-muted);
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+  }
+
+  .date-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-bottom: 2px;
+    position: relative;
+  }
+
+  .date-item:hover {
+    background: var(--accent-glow);
+  }
+
+  .date-item.active {
+    background: var(--accent-glow);
+    border-left: 3px solid var(--accent);
+    padding-left: calc(0.8rem - 3px);
+  }
+
+  .date-item .day-num {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--ink-light);
+    min-width: 2rem;
+    text-align: center;
+  }
+
+  .date-item.active .day-num {
+    color: var(--accent);
+  }
+
+  .date-item .day-info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .date-item .day-name {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+
+  .date-item .day-stats {
+    font-size: 0.65rem;
+    color: var(--ink-muted);
+    letter-spacing: 0.02em;
+  }
+
+  /* ========== CONTENT AREA ========== */
+  .content-area {
+    flex: 1;
+    min-width: 0;
+    padding: 2.5rem 2rem 4rem;
+  }
+
+  .content-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 6rem 2rem;
+    color: var(--ink-muted);
+  }
+
+  .content-loading .spinner {
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--rule);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 1rem;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .content-empty {
+    text-align: center;
+    padding: 6rem 2rem;
+    color: var(--ink-muted);
+  }
+
+  .content-empty .icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.3;
+  }
+
+  /* ========== ARTICLE STYLES ========== */
+  .article {
+    animation: fadeIn 0.4s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .article h1 {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+    font-weight: 900;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    margin-bottom: 0.5rem;
+    color: var(--ink);
+  }
+
+  .article > blockquote:first-of-type {
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    border-left: none;
+    padding: 0;
+    margin: 0 0 2rem;
+    font-style: normal;
+  }
+
+  .article h2 {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    margin: 3rem 0 1.5rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 2px solid var(--accent);
+    position: relative;
+  }
+
+  .article h3 {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin: 2.5rem 0 0.6rem;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .article h3:first-of-type {
+    border-top: none;
+    padding-top: 0;
+  }
+
+  .article blockquote {
+    border-left: 3px solid var(--accent-light);
+    padding: 0.4rem 0 0.4rem 1.2rem;
+    margin: 0.4rem 0 1rem;
+    color: var(--ink-muted);
+    font-size: 0.85rem;
+    font-style: italic;
+  }
+
+  .article blockquote em {
+    font-style: italic;
+  }
+
+  .article p {
+    margin: 0.8rem 0;
+    font-size: 0.95rem;
+    line-height: 1.75;
+    color: var(--ink);
+  }
+
+  /* Chinese text styling — slightly different line height */
+  .article p + p {
+    margin-top: 0.3rem;
+  }
+
+  .article ul, .article ol {
+    margin: 0.6rem 0;
+    padding-left: 1.5rem;
+  }
+
+  .article li {
+    margin: 0.3rem 0;
+    font-size: 0.95rem;
+    line-height: 1.65;
+  }
+
+  .article a {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s;
+  }
+
+  .article a:hover {
+    border-bottom-color: var(--accent);
+  }
+
+  .article hr {
+    border: none;
+    height: 1px;
+    background: var(--rule);
+    margin: 2rem 0;
+    position: relative;
+  }
+
+  .article hr::after {
+    content: '\2726';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--paper);
+    padding: 0 0.8rem;
+    color: var(--rule-dark);
+    font-size: 0.8rem;
+  }
+
+  .article em {
+    font-style: italic;
+    color: var(--ink-light);
+  }
+
+  .article strong {
+    font-weight: 700;
+  }
+
+  /* Footer line */
+  .article > p:last-child em {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+    display: block;
+    text-align: center;
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  /* ========== MOBILE ========== */
+  .mobile-nav-toggle {
+    display: none;
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    cursor: pointer;
+    z-index: 1000;
+    font-size: 1.2rem;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    transition: transform 0.2s;
+  }
+
+  .mobile-nav-toggle:active {
+    transform: scale(0.92);
+  }
+
+  @media (max-width: 768px) {
+    .date-nav {
+      position: fixed;
+      left: 0;
+      top: 0;
+      height: 100vh;
+      width: 280px;
+      background: var(--paper);
+      z-index: 999;
+      transform: translateX(-100%);
+      transition: transform 0.3s ease;
+      box-shadow: 4px 0 24px var(--shadow);
+      padding-top: 1.5rem;
+    }
+
+    .date-nav.open {
+      transform: translateX(0);
+    }
+
+    .mobile-nav-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .content-area {
+      padding: 1.5rem 1.2rem 4rem;
+    }
+
+    .masthead {
+      padding: 1.5rem 1rem 1rem;
+    }
+
+    .masthead .edition-info {
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .mobile-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.3);
+      z-index: 998;
+    }
+
+    .mobile-overlay.show {
+      display: block;
+    }
+  }
+
+  /* ========== KEYBOARD NAV HINT ========== */
+  .kbd-hint {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 1rem;
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+    opacity: 0.5;
+    transition: opacity 0.3s;
+  }
+
+  .kbd-hint:hover { opacity: 1; }
+
+  .kbd-hint kbd {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    background: var(--paper-dark);
+    margin-right: 0.3rem;
+  }
+
+  @media (max-width: 768px) {
+    .kbd-hint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <h1>AI <span>Builders</span> Digest</h1>
+  <p class="subtitle">Daily intelligence from the frontier of AI</p>
+  <div class="edition-info">
+    <span id="edition-date"></span>
+    <span id="edition-stats"></span>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="date-nav" id="dateNav">
+    <h2>Archive</h2>
+    <div id="dateList"></div>
+  </nav>
+
+  <main class="content-area" id="contentArea">
+    <div class="content-loading" id="loadingState">
+      <div class="spinner"></div>
+      <span>Loading digest...</span>
+    </div>
+  </main>
+</div>
+
+<button class="mobile-nav-toggle" id="mobileToggle" aria-label="Toggle date navigation">
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M6 4v12M10 4v12M14 4v12"/>
+  </svg>
+</button>
+<div class="mobile-overlay" id="mobileOverlay"></div>
+
+<div class="kbd-hint">
+  <span><kbd>&larr;</kbd> <kbd>&rarr;</kbd> switch dates</span>
+  <span><kbd>J</kbd> <kbd>K</kbd> scroll</span>
+</div>
+
+<script>
+(function () {
+  // ========== EMBEDDED DATA (injected by build_manifest.py) ==========
+  /*__DIGEST_DATA__*/
+
+  // ========== CONFIG ==========
+  const WEEKDAYS_ZH = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  const WEEKDAYS_EN = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  // ========== STATE ==========
+  let manifest = (typeof DIGEST_DATA !== 'undefined') ? DIGEST_DATA : [];
+  let currentIndex = -1;
+
+  // ========== INIT ==========
+  function init() {
+    if (!manifest.length) {
+      document.getElementById('loadingState').innerHTML =
+        '<div class="content-empty"><div class="icon">&#128220;</div><p>No digest data embedded.<br>Run <code>python3 scripts/build_manifest.py</code> to rebuild.</p></div>';
+      return;
+    }
+
+    // Sort dates descending (newest first)
+    manifest.sort((a, b) => b.date.localeCompare(a.date));
+
+    renderDateNav();
+    setupKeyboard();
+    setupMobile();
+
+    // Load from hash or default to newest
+    const hash = window.location.hash.replace('#', '');
+    const idx = manifest.findIndex(m => m.date === hash);
+    loadDate(idx >= 0 ? idx : 0);
+  }
+
+  // ========== RENDER NAV ==========
+  function renderDateNav() {
+    const container = document.getElementById('dateList');
+    let currentWeek = '';
+
+    manifest.forEach((item, index) => {
+      const d = new Date(item.date + 'T00:00:00');
+      const weekLabel = `Week ${item.week}`;
+
+      if (weekLabel !== currentWeek) {
+        currentWeek = weekLabel;
+        const group = document.createElement('div');
+        group.className = 'date-group-label';
+        group.textContent = currentWeek;
+        container.appendChild(group);
+      }
+
+      const el = document.createElement('div');
+      el.className = 'date-item';
+      el.dataset.index = index;
+
+      const dayNum = d.getDate();
+      const dow = d.getDay() === 0 ? 7 : d.getDay();
+
+      el.innerHTML = `
+        <div class="day-num">${dayNum}</div>
+        <div class="day-info">
+          <div class="day-name">${WEEKDAYS_ZH[dow]} / ${WEEKDAYS_EN[dow]}</div>
+          <div class="day-stats">${item.date}</div>
+        </div>
+      `;
+
+      el.addEventListener('click', () => loadDate(index));
+      container.appendChild(el);
+    });
+  }
+
+  // ========== LOAD DATE ==========
+  function loadDate(index) {
+    if (index < 0 || index >= manifest.length) return;
+    currentIndex = index;
+
+    // Update nav active state
+    document.querySelectorAll('.date-item').forEach((el, i) => {
+      el.classList.toggle('active', i === index);
+    });
+
+    // Update hash
+    window.location.hash = manifest[index].date;
+
+    // Update masthead
+    const item = manifest[index];
+    const d = new Date(item.date + 'T00:00:00');
+    const dow = d.getDay() === 0 ? 7 : d.getDay();
+    document.getElementById('edition-date').textContent =
+      `${item.date} ${WEEKDAYS_ZH[dow]}`;
+
+    const area = document.getElementById('contentArea');
+    const md = item.content;
+
+    // Parse stats from first blockquote
+    const statsMatch = md.match(/构建者:\s*(\d+)\s*\|\s*推文:\s*(\d+)\s*\|\s*播客:\s*(\d+)\s*\|\s*博客:\s*(\d+)/);
+    if (statsMatch) {
+      document.getElementById('edition-stats').textContent =
+        `${statsMatch[1]} builders \u00b7 ${statsMatch[2]} tweets`;
+    }
+
+    // Render markdown
+    const html = marked.parse(md);
+    area.innerHTML = `<article class="article">${html}</article>`;
+
+    // 所有链接在新标签页打开
+    area.querySelectorAll('a').forEach(a => {
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    });
+
+    // Close mobile nav if open
+    closeMobileNav();
+
+    // Scroll to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ========== KEYBOARD ==========
+  function setupKeyboard() {
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        loadDate(currentIndex + 1); // older
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        loadDate(currentIndex - 1); // newer
+      } else if (e.key === 'j') {
+        window.scrollBy({ top: 200, behavior: 'smooth' });
+      } else if (e.key === 'k') {
+        window.scrollBy({ top: -200, behavior: 'smooth' });
+      }
+    });
+  }
+
+  // ========== MOBILE ==========
+  function setupMobile() {
+    const toggle = document.getElementById('mobileToggle');
+    const overlay = document.getElementById('mobileOverlay');
+
+    toggle.addEventListener('click', () => {
+      document.getElementById('dateNav').classList.toggle('open');
+      overlay.classList.toggle('show');
+    });
+
+    overlay.addEventListener('click', closeMobileNav);
+  }
+
+  function closeMobileNav() {
+    document.getElementById('dateNav').classList.remove('open');
+    document.getElementById('mobileOverlay').classList.remove('show');
+  }
+
+  // ========== HASH CHANGE ==========
+  window.addEventListener('hashchange', () => {
+    const hash = window.location.hash.replace('#', '');
+    const idx = manifest.findIndex(m => m.date === hash);
+    if (idx >= 0 && idx !== currentIndex) loadDate(idx);
+  });
+
+  // ========== GO ==========
+  init();
+})();
+</script>
+
+</body>
+</html>
