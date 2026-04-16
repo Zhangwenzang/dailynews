@@ -39,17 +39,25 @@ mkdir -p "$OUTPUT_DIR"
 
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] 正在为 $TARGET_DATE 生成 digest..." | tee -a "$LOG_DIR/generate.log"
 
+# 使用临时文件传递 JSON，避免 shell 变量截断大数据
+TMPJSON=$(mktemp /tmp/digest-XXXXXX.json)
+trap 'rm -f "$TMPJSON"' EXIT
+
 # 获取原始 JSON 数据（使用支持代理的脚本）
-DIGEST_JSON=$(node "$FETCH_SCRIPT" 2>/dev/null) || {
+node "$FETCH_SCRIPT" 2>/dev/null > "$TMPJSON" || {
     echo "[错误] 获取 feed 数据失败" | tee -a "$LOG_DIR/generate.log"
     exit 1
 }
 
+# 清理控制字符（播客转录常带入），防止 JSON.parse 崩溃
+LC_ALL=C sed -i '' $'s/[\x01-\x08\x0b\x0c\x0e-\x1f]//g' "$TMPJSON"
+
 # 检查是否有内容
-STATS=$(echo "$DIGEST_JSON" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf8'));console.log(JSON.stringify(d.stats||{}))")
-PODCAST_COUNT=$(echo "$STATS" | node -e "console.log(JSON.parse(require('fs').readFileSync('/dev/stdin','utf8')).podcastEpisodes||0)")
-X_COUNT=$(echo "$STATS" | node -e "console.log(JSON.parse(require('fs').readFileSync('/dev/stdin','utf8')).xBuilders||0)")
-BLOG_COUNT=$(echo "$STATS" | node -e "console.log(JSON.parse(require('fs').readFileSync('/dev/stdin','utf8')).blogPosts||0)")
+read -r X_COUNT PODCAST_COUNT BLOG_COUNT <<< "$(node -e "
+  const d=JSON.parse(require('fs').readFileSync('$TMPJSON','utf8'));
+  const s=d.stats||{};
+  console.log((s.xBuilders||0)+' '+(s.podcastEpisodes||0)+' '+(s.blogPosts||0));
+")"
 
 if [[ "$PODCAST_COUNT" == "0" && "$X_COUNT" == "0" && "$BLOG_COUNT" == "0" ]]; then
     echo "[跳过] $TARGET_DATE 没有新内容" | tee -a "$LOG_DIR/generate.log"
@@ -57,12 +65,13 @@ if [[ "$PODCAST_COUNT" == "0" && "$X_COUNT" == "0" && "$BLOG_COUNT" == "0" ]]; t
 fi
 
 # AI 翻译（生成中文摘要，无 API key 时自动跳过）
-DIGEST_JSON=$(echo "$DIGEST_JSON" | node "$TRANSLATE_SCRIPT" 2>>"$LOG_DIR/generate.log") || {
+node "$TRANSLATE_SCRIPT" < "$TMPJSON" > "${TMPJSON}.tr" 2>>"$LOG_DIR/generate.log" && mv "${TMPJSON}.tr" "$TMPJSON" || {
     echo "[警告] 翻译步骤失败，使用原始数据继续" | tee -a "$LOG_DIR/generate.log"
+    rm -f "${TMPJSON}.tr"
 }
 
 # 格式化为 Markdown
-echo "$DIGEST_JSON" | node "$FORMAT_SCRIPT" "$TARGET_DATE" > "$OUTPUT_FILE" || {
+node "$FORMAT_SCRIPT" "$TARGET_DATE" < "$TMPJSON" > "$OUTPUT_FILE" || {
     echo "[错误] format-digest.js 执行失败" | tee -a "$LOG_DIR/generate.log"
     rm -f "$OUTPUT_FILE"
     exit 1

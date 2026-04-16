@@ -1,0 +1,4 @@
+scripts/.env
+.claude/
+logs/
+scripts/logs/

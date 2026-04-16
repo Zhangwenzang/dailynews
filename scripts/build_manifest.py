@@ -9,6 +9,7 @@ ROOT = Path(__file__).parent.parent  # scripts/ -> project root
 PATTERN = re.compile(r"^(\d{4}-\d{2}-\d{2})\.md$")
 TEMPLATE = ROOT / "index.html"
 OUTPUT = ROOT / "digest.html"
+MARKED_JS = ROOT / "vendor" / "marked.min.js"
 
 # Collect all digest MD files with content
 entries = []
@@ -35,6 +36,13 @@ injected = template_html.replace(
     "/*__DIGEST_DATA__*/",
     f"const DIGEST_DATA = {data_json};",
 )
+
+# Inline marked.js to avoid CDN dependency
+if MARKED_JS.exists():
+    marked_code = MARKED_JS.read_text(encoding="utf-8")
+    injected = injected.replace("MARKED_PLACEHOLDER", marked_code)
+else:
+    print(f"[WARNING] {MARKED_JS} not found, marked.js will not be inlined")
 
 OUTPUT.write_text(injected, encoding="utf-8")
 print(f"Generated digest.html with {len(entries)} entries ({OUTPUT.stat().st_size // 1024}KB)")

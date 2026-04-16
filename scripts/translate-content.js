@@ -21,8 +21,8 @@ if (!API_KEY) {
 
 function callClaude(prompt) {
   const body = JSON.stringify({
-    model: 'claude-haiku-4-5-20251001',
-    max_tokens: 4096,
+    model: process.env.TRANSLATE_MODEL || 'claude-sonnet-4-6',
+    max_tokens: 8192,
     messages: [{ role: 'user', content: prompt }]
   });
 
@@ -49,6 +49,28 @@ function callClaude(prompt) {
     process.stderr.write(`[translate] API 调用失败: ${err.message}\n`);
     return null;
   }
+}
+
+function buildTweetBatchPromptForItems(builders, items) {
+  let prompt = '请逐条翻译以下推文为中文。要求：\n';
+  prompt += '1. 翻译要自然流畅，保留关键术语和专有名词（AI, LLM, GPU, API, agent, token 等）\n';
+  prompt += '2. @用户名、URL 链接等保持原样不翻译\n';
+  prompt += '3. 极短的推文（如"Cmon man"）也要翻译\n';
+  prompt += '4. 多段内容用 | 分隔各段翻译\n\n';
+  prompt += '严格按以下格式返回，每条一行，不要添加任何其他文字：\n';
+  prompt += '===TRANSLATION===\n';
+  prompt += '<key>:::<中文翻译，多段用 | 分隔>\n';
+  prompt += '===END===\n\n';
+  prompt += '待翻译内容：\n\n';
+
+  for (const { bi, ti } of items) {
+    const b = builders[bi];
+    const text = (b.tweets[ti].text || b.tweets[ti].content || '').slice(0, 500);
+    if (text.trim()) {
+      prompt += `[${bi}-${ti}] ${b.name || b.username}: ${text}\n\n`;
+    }
+  }
+  return prompt;
 }
 
 function buildTweetBatchPrompt(builders) {
@@ -101,14 +123,33 @@ function buildBlogBatchPrompt(blogs) {
 
 function parseResult(text) {
   if (!text) return {};
+  const result = {};
+
+  // 新格式：===TRANSLATION=== ... key:::value ... ===END===
+  const blockMatch = text.match(/===TRANSLATION===([\s\S]*?)===END===/);
+  if (blockMatch) {
+    const lines = blockMatch[1].trim().split('\n');
+    for (const line of lines) {
+      const sepIdx = line.indexOf(':::');
+      if (sepIdx > 0) {
+        const key = line.slice(0, sepIdx).trim();
+        const value = line.slice(sepIdx + 3).trim().replace(/\s*\|\s*/g, '\n\n');
+        if (key && value) result[key] = value;
+      }
+    }
+    if (Object.keys(result).length > 0) return result;
+  }
+
+  // 兼容旧 JSON 格式
+  let cleaned = text.replace(/```(?:json)?\s*/g, '').replace(/```\s*/g, '');
   try {
-    const match = text.match(/\{[\s\S]*\}/);
+    const match = cleaned.match(/\{[\s\S]*\}/);
     if (match) {
       const parsed = JSON.parse(match[0]);
       return parsed.translations || parsed.summaries || parsed;
     }
-  } catch {
-    process.stderr.write(`[translate] JSON 解析失败\n`);
+  } catch (e) {
+    process.stderr.write(`[translate] JSON 解析失败: ${e.message.slice(0, 100)}\n`);
   }
   return {};
 }
@@ -117,20 +158,43 @@ async function main() {
   const input = readFileSync('/dev/stdin', 'utf-8');
   const data = JSON.parse(input);
 
-  // 翻译推文
+  // 翻译推文（分批，每批最多 10 条）
   if (data.x && data.x.length > 0) {
-    process.stderr.write(`[translate] 正在翻译 ${data.stats?.totalTweets || 0} 条推文...\n`);
-    const prompt = buildTweetBatchPrompt(data.x);
-    const result = callClaude(prompt);
-    const translations = parseResult(result);
+    const totalTweets = data.stats?.totalTweets || 0;
+    process.stderr.write(`[translate] 正在翻译 ${totalTweets} 条推文...\n`);
 
+    // 收集所有 (bi, ti) 对
+    const items = [];
     for (let bi = 0; bi < data.x.length; bi++) {
       const tweets = data.x[bi].tweets || [];
       for (let ti = 0; ti < tweets.length; ti++) {
+        items.push({ bi, ti });
+      }
+    }
+
+    const BATCH_SIZE = 10;
+    for (let start = 0; start < items.length; start += BATCH_SIZE) {
+      const batch = items.slice(start, start + BATCH_SIZE);
+      const batchBuilders = [];
+      const indexMap = new Map(); // original key -> batch key
+
+      for (const { bi, ti } of batch) {
+        indexMap.set(`${bi}-${ti}`, `${bi}-${ti}`);
+      }
+
+      const prompt = buildTweetBatchPromptForItems(data.x, batch);
+      const result = callClaude(prompt);
+      const translations = parseResult(result);
+
+      for (const { bi, ti } of batch) {
         const key = `${bi}-${ti}`;
         if (translations[key]) {
-          tweets[ti].zhTranslation = translations[key];
+          data.x[bi].tweets[ti].zhTranslation = translations[key];
         }
+      }
+
+      if (start + BATCH_SIZE < items.length) {
+        process.stderr.write(`[translate] 已翻译 ${Math.min(start + BATCH_SIZE, items.length)}/${items.length} 条\n`);
       }
     }
   }
